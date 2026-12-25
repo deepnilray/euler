@@ -1,0 +1,34 @@
+name: sweep
+on:
+  workflow_dispatch:
+    inputs:
+      parallel: {description: jobs at once, default: "39"}
+permissions: {contents: read}
+concurrency: {group: sweep, cancel-in-progress: false}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{ steps.a.outputs.m }}"}
+    steps:
+      - id: a
+        run: echo "m=$(seq 0 38 | paste -sd, | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+  sweep:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix: {shard: "${{ fromJSON(needs.plan.outputs.m) }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q -r requirements.txt
+      - run: python sweep.py ${{ matrix.shard }} 39
+      - name: lock results
+        if: always()
+        run: bash lock.sh out r${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "r${{ matrix.shard }}", path: "r${{ matrix.shard }}.*", retention-days: 5, if-no-files-found: error}
