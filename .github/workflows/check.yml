@@ -1,0 +1,20 @@
+name: check
+on: {workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{ steps.a.outputs.m }}"}
+    steps:
+      - id: a
+        run: echo "m=$(seq 0 38 | paste -sd, | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+  check:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy: {fail-fast: false, max-parallel: 39, matrix: {n: "${{ fromJSON(needs.plan.outputs.m) }}"}}
+    steps:
+      - run: |
+          echo "cpu $(nproc) mem $(free -g | awk 'NR==2{print $2}') disk $(df -h / | awk 'NR==2{print $4}')"
+          U=https://nasa-irsa-euclid-dr1.s3.amazonaws.com/dr1/MER/101272183/NISP/EUC_MER_BGSUB-MOSAIC-NIR-H_TILE101272183-FD035B_20250914T052738.943645Z_00.00.fits
+          S=$(date +%s%N); for i in 0 1 2 3 4 5 6 7; do curl -sf -o /dev/null -r $((i*100000000))-$((i*100000000+99999999)) $U & done; wait; E=$(date +%s%N); echo "speed $((800000000/((E-S)/1000000)/1000)) MB/s"; sleep 20
