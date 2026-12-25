@@ -1,0 +1,42 @@
+name: spec
+on:
+  workflow_dispatch:
+    inputs:
+      first: {description: first shard, default: "0"}
+      last: {description: last shard, default: "159"}
+      parallel: {description: jobs at once, default: "20"}
+permissions: {contents: read}
+concurrency: {group: spec, cancel-in-progress: false}
+env: {SHARDS: "160"}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {m: "${{ steps.a.outputs.m }}"}
+    steps:
+      - id: a
+        env: {A: "${{ inputs.first }}", B: "${{ inputs.last }}"}
+        run: |
+          [[ "$A" =~ ^[0-9]+$ && "$B" =~ ^[0-9]+$ && "$B" -lt "$SHARDS" ]]
+          echo "m=$(seq "$A" "$B" | paste -sd, | sed 's/.*/[&]/')" >> "$GITHUB_OUTPUT"
+  spec:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.parallel) }}
+      matrix: {shard: "${{ fromJSON(needs.plan.outputs.m) }}"}
+    env: {OPENBLAS_NUM_THREADS: "1", OMP_NUM_THREADS: "1"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.13"}
+      - run: pip install -q -r requirements.txt
+      - run: python spec.py ${{ matrix.shard }} $SHARDS
+        timeout-minutes: 130
+      - name: lock results
+        if: always()
+        run: bash lock.sh out s${{ matrix.shard }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "s${{ matrix.shard }}-${{ github.run_attempt }}", path: "s${{ matrix.shard }}.*", retention-days: 5, if-no-files-found: error}
