@@ -1,5 +1,4 @@
 #!/bin/bash
-# lock.sh DIR NAME: tar DIR, encrypt with a one-time key, wrap that key with pub.pem
 set -euo pipefail
 umask 077; K=$(mktemp); trap 'rm -f "$K"' EXIT
 openssl rand -hex 32 > "$K"

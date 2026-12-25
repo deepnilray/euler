@@ -1,4 +1,3 @@
-# shared helpers for reading the public Euclid DR1 HATS catalogues
 import sys,os,time,numpy as np,pandas as pd,healpy as hp,pyarrow.fs as pf,pyarrow.parquet as pq,pyarrow as pa
 from scipy.spatial import cKDTree
 R='nasa-irsa-euclid-dr1/contributed/dr1/hats/reformatted_catalogs/'

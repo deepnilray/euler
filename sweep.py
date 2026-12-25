@@ -1,5 +1,3 @@
-# every Euclid wide object: galaxy hosts (VIS<21) and every catalogued object (VIS<24) inside 3x the host outline.
-# inside 1x = signal region, 1.5-3x = built-in luck region. usage: sweep.py shard nshard [nmax]
 import sys; sys.path.insert(0,'.'); from eu import *; pa.set_cpu_count(2)
 CC=['object_id','ra','dec','vis_det','flux_segmentation','flux_vis_psf','flux_vis_1fwhm_aper','flux_vis_2fwhm_aper','flux_y_templfit','flux_j_templfit','flux_h_templfit','point_like_prob','spurious_flag','mumax_minus_mag','segmentation_area','position_angle','ellipticity','gaia_id','tileid']
 OUT='out/'; c='mer_catalogue_wide_survey'
